@@ -1,17 +1,17 @@
-// src/screens/LoginScreen.js
-
-// src/screens/LoginScreen.js (updated)
+// src/screens/LoginScreen.js (swipe enabled)
 import React, { useState } from "react";
 import { View, TextInput, Button, Text, Alert, StyleSheet } from "react-native";
 import * as SecureStore from "expo-secure-store";
 import { createClient } from "@supabase/supabase-js";
+import GestureWrapper from "../components/GestureWrapper";   // ⬅️ tambahkan ini
 
 const SUPABASE_URL = "https://byqqofioguidaijxpqah.supabase.co";
-const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJ5cXFvZmlvZ3VpZGFpanhwcWFoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjI0NzE2NzksImV4cCI6MjA3ODA0NzY3OX0.P8UKoy8A23zAS6cCS0Pe-Z9TZtcoARaD1NwS4ciOAs0";
+const SUPABASE_ANON_KEY =
+  "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJ5cXFvZmlvZ3VpZGFpanhwcWFoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjI0NzE2NzksImV4cCI6MjA3ODA0NzY3OX0.P8UKoy8A23zAS6cCS0Pe-Z9TZtcoARaD1NwS4ciOAs0";
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-export default function LoginScreen({ navigation }) {
+export default function LoginScreen({ navigation, route }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
@@ -24,13 +24,9 @@ export default function LoginScreen({ navigation }) {
 
     setLoading(true);
     try {
-      // panggil supabase sign in
       const res = await supabase.auth.signInWithPassword({ email, password });
-
-      // debug: print response ke console (bisa dilihat di Metro / device logs)
       console.log("supabase signInWithPassword response:", res);
 
-      // Supabase v2: response shape { data, error }
       if (res.error) {
         Alert.alert("Login failed", res.error.message || "Unknown error");
         return;
@@ -42,7 +38,6 @@ export default function LoginScreen({ navigation }) {
         return;
       }
 
-      // simpan token aman
       await SecureStore.setItemAsync("access_token", token);
 
       Alert.alert("Login success", "You are now logged in");
@@ -51,7 +46,6 @@ export default function LoginScreen({ navigation }) {
       console.error("Login exception:", err);
       Alert.alert("Login error", err?.message || String(err));
     } finally {
-      // pastikan loading selalu dimatikan
       setLoading(false);
     }
   };
@@ -61,27 +55,37 @@ export default function LoginScreen({ navigation }) {
   };
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Login</Text>
-      <Text>Email</Text>
-      <TextInput
-        style={styles.input}
-        value={email}
-        onChangeText={setEmail}
-        autoCapitalize="none"
-        keyboardType="email-address"
-      />
-      <Text>Password</Text>
-      <TextInput
-        style={styles.input}
-        value={password}
-        onChangeText={setPassword}
-        secureTextEntry
-      />
-      <Button title={loading ? "Logging in..." : "Login"} onPress={login} disabled={loading} />
-      <View style={{ height: 12 }} />
-      <Button title="Continue as Guest" onPress={continueAsGuest} />
-    </View>
+    <GestureWrapper navigation={navigation} route={route}>
+      <View style={styles.container}>
+        <Text style={styles.title}>Login</Text>
+
+        <Text>Email</Text>
+        <TextInput
+          style={styles.input}
+          value={email}
+          onChangeText={setEmail}
+          autoCapitalize="none"
+          keyboardType="email-address"
+        />
+
+        <Text>Password</Text>
+        <TextInput
+          style={styles.input}
+          value={password}
+          onChangeText={setPassword}
+          secureTextEntry
+        />
+
+        <Button
+          title={loading ? "Logging in..." : "Login"}
+          onPress={login}
+          disabled={loading}
+        />
+
+        <View style={{ height: 12 }} />
+        <Button title="Continue as Guest" onPress={continueAsGuest} />
+      </View>
+    </GestureWrapper>
   );
 }
 

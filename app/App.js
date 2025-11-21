@@ -1,4 +1,5 @@
 // App.js — dengan SplashScreen + Profile tab tetap ada
+import "react-native-gesture-handler";
 import { useEffect } from "react";
 import { NavigationContainer, DefaultTheme } from "@react-navigation/native";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
@@ -6,13 +7,16 @@ import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { enableScreens } from "react-native-screens";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 
-import { MonitoringScreen } from "./src/screens/MonitoringScreen.js";
-import { ControlScreen } from "./src/screens/ControlScreen.js";
+// Screens
+import MonitoringScreen from "./src/screens/MonitoringScreen.js";
+import ControlScreen from "./src/screens/ControlScreen.js";
 import LoginScreen from "./src/screens/LoginScreen.js";
 import ProfileScreen from "./src/screens/ProfileScreen.js";
 import SplashScreen from "./src/screens/SplashScreen.js";
 
+// Config
 import { assertConfig } from "./src/services/config.js";
 
 enableScreens(true);
@@ -57,15 +61,17 @@ function MainTabs() {
         options={{ title: "Profil" }}
       />
 
-      <Tab.Screen
-        name="Login"
-        component={LoginScreen}
-        options={{
-          tabBarButton: () => null,
-          headerShown: true,
-          title: "Login",
-        }}
-      />
+<Tab.Screen
+  name="Login"
+  component={LoginScreen}
+  options={{
+    title: "Login",
+    tabBarIcon: ({ color, size }) => (
+      <Ionicons name="log-in-outline" size={size} color={color} />
+    ),
+  }}
+/>
+
     </Tab.Navigator>
   );
 }
@@ -85,15 +91,17 @@ export default function App() {
 
   return (
     <SafeAreaProvider>
-      <NavigationContainer theme={theme}>
-        <Stack.Navigator screenOptions={{ headerShown: false }}>
-          {/* Splash screen muncul dulu */}
-          <Stack.Screen name="Splash" component={SplashScreen} />
+      <GestureHandlerRootView style={{ flex: 1 }}>
+        <NavigationContainer theme={theme}>
+          <Stack.Navigator screenOptions={{ headerShown: false }}>
+            {/* Splash screen muncul dulu */}
+            <Stack.Screen name="Splash" component={SplashScreen} />
 
-          {/* Setelah Splash → Tab Navigator */}
-          <Stack.Screen name="MainTabs" component={MainTabs} />
-        </Stack.Navigator>
-      </NavigationContainer>
+            {/* Setelah Splash → Tab Navigator */}
+            <Stack.Screen name="MainTabs" component={MainTabs} />
+          </Stack.Navigator>
+        </NavigationContainer>
+      </GestureHandlerRootView>
     </SafeAreaProvider>
   );
 }
