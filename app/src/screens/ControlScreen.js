@@ -9,13 +9,16 @@ import {
   ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
+  Alert,
 } from "react-native";
-import { useFocusEffect } from "@react-navigation/native";
+import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { Api } from "../services/api.js";
 import { DataTable } from "../components/DataTable.js";
 import { SafeAreaView } from "react-native-safe-area-context";
+import * as SecureStore from "expo-secure-store";
 
 export function ControlScreen() {
+  const navigation = useNavigation();
   const [thresholdValue, setThresholdValue] = useState(30);
   const [note, setNote] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -23,10 +26,36 @@ export function ControlScreen() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
+  const ensureAuth = useCallback(async () => {
+    try {
+      const t = await SecureStore.getItemAsync("access_token");
+      if (!t) {
+        // user not logged in -> show action to login
+        Alert.alert(
+          "Akses terbatas",
+          "Control hanya bisa diakses oleh pengguna yang login.",
+          [
+            { text: "Batal", style: "cancel" },
+            { text: "Login", onPress: () => navigation.navigate("Login") },
+          ]
+        );
+        return false;
+      }
+      return true;
+    } catch (err) {
+      return false;
+    }
+  }, [navigation]);
+
   const fetchHistory = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
+      const isAuth = await ensureAuth();
+      if (!isAuth) {
+        setHistory([]); // kosongkan history untuk guest
+        return;
+      }
       const data = await Api.getThresholds();
       setHistory(data ?? []);
     } catch (err) {
@@ -34,7 +63,7 @@ export function ControlScreen() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [ensureAuth]);
 
   useFocusEffect(
     useCallback(() => {
@@ -54,6 +83,9 @@ export function ControlScreen() {
     setSubmitting(true);
     setError(null);
     try {
+      const isAuth = await ensureAuth();
+      if (!isAuth) return;
+
       await Api.createThreshold({ value: valueNumber, note });
       setNote("");
       await fetchHistory();
@@ -62,80 +94,81 @@ export function ControlScreen() {
     } finally {
       setSubmitting(false);
     }
-  }, [thresholdValue, note, fetchHistory]);
+  }, [thresholdValue, note, fetchHistory, ensureAuth]);
 
   return (
     <SafeAreaView style={{ flex: 1 }} edges={["top", "bottom"]}>
-    <KeyboardAvoidingView
-      style={{ flex: 1 }}
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-    >
-      <ScrollView contentContainerStyle={styles.container}>
-        <View style={styles.card}>
-          <Text style={styles.title}>Configure Threshold</Text>
-          {latestThreshold !== null && (
-            <Text style={styles.metaText}>
-              Current threshold: {Number(latestThreshold).toFixed(2)}°C
-            </Text>
-          )}
-          <Text style={styles.label}>Threshold (°C)</Text>
-          <TextInput
-            style={styles.input}
-            keyboardType="numeric"
-            value={String(thresholdValue)}
-            onChangeText={setThresholdValue}
-          />
-          <Text style={styles.label}>Note (optional)</Text>
-          <TextInput
-            style={[styles.input, styles.noteInput]}
-            value={note}
-            onChangeText={setNote}
-            multiline
-            numberOfLines={3}
-            placeholder="Describe why you are changing the threshold"
-          />
-          {error && <Text style={styles.errorText}>{error}</Text>}
-          <TouchableOpacity
-            style={[styles.button, submitting && styles.buttonDisabled]}
-            onPress={handleSubmit}
-            disabled={submitting}
-          >
-            {submitting ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>Save Threshold</Text>}
-          </TouchableOpacity>
-        </View>
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+      >
+        <ScrollView contentContainerStyle={styles.container}>
+          <View style={styles.card}>
+            <Text style={styles.title}>Configure Threshold</Text>
+            {latestThreshold !== null && (
+              <Text style={styles.metaText}>
+                Current threshold: {Number(latestThreshold).toFixed(2)}°C
+              </Text>
+            )}
+            <Text style={styles.label}>Threshold (°C)</Text>
+            <TextInput
+              style={styles.input}
+              keyboardType="numeric"
+              value={String(thresholdValue)}
+              onChangeText={setThresholdValue}
+            />
+            <Text style={styles.label}>Note (optional)</Text>
+            <TextInput
+              style={[styles.input, styles.noteInput]}
+              value={note}
+              onChangeText={setNote}
+              multiline
+              numberOfLines={3}
+              placeholder="Describe why you are changing the threshold"
+            />
+            {error && <Text style={styles.errorText}>{error}</Text>}
+            <TouchableOpacity
+              style={[styles.button, submitting && styles.buttonDisabled]}
+              onPress={handleSubmit}
+              disabled={submitting}
+            >
+              {submitting ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>Save Threshold</Text>}
+            </TouchableOpacity>
+          </View>
 
-        <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Threshold History</Text>
-          {loading && <ActivityIndicator />}
-        </View>
-        <DataTable
-          columns={[
-            {
-              key: "created_at",
-              title: "Saved At",
-              render: (value) => (value ? new Date(value).toLocaleString() : "--"),
-            },
-            {
-              key: "value",
-              title: "Threshold (°C)",
-              render: (value) =>
-                typeof value === "number" ? `${Number(value).toFixed(2)}` : "--",
-            },
-            {
-              key: "note",
-              title: "Note",
-              render: (value) => value || "-",
-            },
-          ]}
-          data={history}
-          keyExtractor={(item) => item.id}
-        />
-      </ScrollView>
-    </KeyboardAvoidingView>
+          <View style={styles.sectionHeader}>
+            <Text style={styles.sectionTitle}>Threshold History</Text>
+            {loading && <ActivityIndicator />}
+          </View>
+          <DataTable
+            columns={[
+              {
+                key: "created_at",
+                title: "Saved At",
+                render: (value) => (value ? new Date(value).toLocaleString() : "--"),
+              },
+              {
+                key: "value",
+                title: "Threshold (°C)",
+                render: (value) =>
+                  typeof value === "number" ? `${Number(value).toFixed(2)}` : "--",
+              },
+              {
+                key: "note",
+                title: "Note",
+                render: (value) => value || "-",
+              },
+            ]}
+            data={history}
+            keyExtractor={(item) => item.id}
+          />
+        </ScrollView>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
 
+// styles (sama seperti sebelumnya)
 const styles = StyleSheet.create({
   container: {
     padding: 16,

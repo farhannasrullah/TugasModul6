@@ -6,6 +6,7 @@ import { enableScreens } from "react-native-screens";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { MonitoringScreen } from "./src/screens/MonitoringScreen.js";
 import { ControlScreen } from "./src/screens/ControlScreen.js";
+import LoginScreen from "./src/screens/LoginScreen.js";
 import { assertConfig } from "./src/services/config.js";
 
 const Tab = createBottomTabNavigator();
@@ -46,8 +47,18 @@ export default function App() {
         >
           <Tab.Screen name="Monitoring" component={MonitoringScreen} />
           <Tab.Screen name="Control" component={ControlScreen} />
+          {/* Login route ditambahkan tapi disembunyikan dari tab bar */}
+          <Tab.Screen
+            name="Login"
+            component={LoginScreen}
+            options={{
+              tabBarButton: () => null,
+              headerShown: true,
+              title: "Login",
+            }}
+          />
         </Tab.Navigator>
-      </NavigationContainer>  
+      </NavigationContainer>
     </SafeAreaProvider>
   );
 }
