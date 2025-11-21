@@ -3,6 +3,8 @@ import React, { useEffect, useState } from "react";
 import { View, Text, Button, ActivityIndicator, Alert, StyleSheet } from "react-native";
 import * as SecureStore from "expo-secure-store";
 import { createClient } from "@supabase/supabase-js";
+import Ionicons from "@expo/vector-icons/Ionicons";
+
 
 // Ganti nilai ini sesuai projectmu (atau pindahkan ke config.js)
 const SUPABASE_URL = "https://byqqofioguidaijxpqah.supabase.co";
@@ -53,6 +55,21 @@ export default function ProfileScreen({ navigation }) {
     // juga fokus ulang ketika screen di-focus bisa di-handle dengan listener,
     // tapi untuk minimal implementasi ini cukup useEffect.
   }, []);
+  // Tambahkan tombol Refresh di header
+    useEffect(() => {
+        navigation.setOptions({
+        headerRight: () => (
+            <Ionicons
+            name="refresh"
+            size={24}
+            color="#2563eb"
+            style={{ marginRight: 16 }}
+            onPress={loadProfile}
+            />
+        ),
+        });
+    }, [navigation, loadProfile]);
+  
 
   const logout = async () => {
     // Hanya hapus token lokal — Supabase session di server tetap ada, tapi token lokal direvoke dengan menghapus
