@@ -1,3 +1,4 @@
+// App.js — updated: Profile tab always visible
 import { useEffect } from "react";
 import { NavigationContainer, DefaultTheme } from "@react-navigation/native";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
@@ -7,6 +8,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { MonitoringScreen } from "./src/screens/MonitoringScreen.js";
 import { ControlScreen } from "./src/screens/ControlScreen.js";
 import LoginScreen from "./src/screens/LoginScreen.js";
+import ProfileScreen from "./src/screens/ProfileScreen.js";
 import { assertConfig } from "./src/services/config.js";
 
 const Tab = createBottomTabNavigator();
@@ -40,14 +42,28 @@ export default function App() {
             tabBarActiveTintColor: "#2563eb",
             tabBarInactiveTintColor: "#94a3b8",
             tabBarIcon: ({ color, size }) => {
-              const iconName = route.name === "Monitoring" ? "analytics" : "options";
+              // pilih ikon berdasarkan nama route
+              let iconName = "ellipse";
+              if (route.name === "Monitoring") iconName = "analytics";
+              else if (route.name === "Control") iconName = "options";
+              else if (route.name === "Profile") iconName = "person";
+              else if (route.name === "Login") iconName = "log-in";
+
               return <Ionicons name={iconName} size={size} color={color} />;
             },
           })}
         >
           <Tab.Screen name="Monitoring" component={MonitoringScreen} />
           <Tab.Screen name="Control" component={ControlScreen} />
-          {/* Login route ditambahkan tapi disembunyikan dari tab bar */}
+          {/* PROFILE: sekarang selalu tampil di tab bar */}
+          <Tab.Screen
+            name="Profile"
+            component={ProfileScreen}
+            options={{
+              title: "Profil",
+            }}
+          />
+          {/* Login route tetap disembunyikan karena dipanggil hanya saat perlu */}
           <Tab.Screen
             name="Login"
             component={LoginScreen}
